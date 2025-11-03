@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Docker AI - Customer Support Reply Assistant</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            color-scheme: light dark;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            line-height: 1.5;
+        }
+
+        body {
+            margin: 0;
+            padding: 2rem;
+            max-width: 900px;
+            margin-inline: auto;
+        }
+
+        h1 {
+            font-size: clamp(1.8rem, 2vw, 2.4rem);
+            margin-bottom: 0.5rem;
+        }
+
+        form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        label {
+            display: flex;
+            flex-direction: column;
+            gap: 0.3rem;
+            font-weight: 600;
+        }
+
+        input, textarea {
+            padding: 0.6rem;
+            border-radius: 0.5rem;
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            font: inherit;
+        }
+
+        button {
+            padding: 0.75rem 1.25rem;
+            border: none;
+            border-radius: 0.5rem;
+            background: #2563eb;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            justify-self: flex-start;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        pre {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            background: rgba(37, 99, 235, 0.1);
+            overflow-x: auto;
+        }
+
+        .status {
+            font-size: 0.95rem;
+            color: #2563eb;
+        }
+    </style>
+</head>
+<body>
+<h1>Customer Support Reply Assistant</h1>
+<p>Enter ticket details to draft a concise, warm response. The app will call the Spring AI backend running on this service.</p>
+
+<form id="ticket-form">
+    <label>
+        Customer Name
+        <input id="customerName" name="customerName" required placeholder="Sara Lindgren">
+    </label>
+    <label>
+        Order ID
+        <input id="orderId" name="orderId" required placeholder="SE-48271">
+    </label>
+    <label>
+        Subject
+        <input id="subject" name="subject" required placeholder="Wrong size received">
+    </label>
+    <label>
+        Message
+        <textarea id="message" name="message" rows="4" required placeholder="I ordered size M but got size S. How do I exchange?"></textarea>
+    </label>
+    <button type="submit">Generate Draft Reply</button>
+    <div id="status" class="status"></div>
+</form>
+
+<section id="result" hidden>
+    <h2>Draft Reply</h2>
+    <pre id="reply"></pre>
+</section>
+
+<script>
+    const form = document.getElementById('ticket-form');
+    const status = document.getElementById('status');
+    const resultSection = document.getElementById('result');
+    const replyPre = document.getElementById('reply');
+    const button = form.querySelector('button[type="submit"]');
+
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        status.textContent = 'Drafting reply...';
+        button.disabled = true;
+        resultSection.hidden = true;
+
+        const payload = Object.fromEntries(new FormData(form).entries());
+
+        try {
+            const response = await fetch('/ai/draft-reply', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                throw new Error(`Request failed (${response.status})`);
+            }
+
+            const data = await response.json();
+            replyPre.textContent = `Subject: ${data.subject}\n\n${data.body}`;
+            resultSection.hidden = false;
+            status.textContent = 'Draft ready!';
+        } catch (error) {
+            status.textContent = `Error: ${error.message}`;
+        } finally {
+            button.disabled = false;
+        }
+    });
+</script>
+</body>
+</html>

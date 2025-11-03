@@ -1,0 +1,43 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  application:
+    name: docker-ai
+
+logging:
+  level:
+    org.springframework.ai: DEBUG
+    org.springframework.web.client: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dmr
+  ai:
+    openai:
+      base-url: ${GEMMA3_URL}
+      api-key: test
+      chat:
+        completions-path: /chat/completions
+        options:
+          model: ${GEMMA3_MODEL}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  ai:
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      chat:
+        options:
+          model: gpt-4o-mini

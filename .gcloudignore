@@ -1,0 +1,29 @@
+# Git files
+.git
+.gitignore
+
+# Maven
+target/
+.mvn/
+mvnw
+mvnw.cmd
+
+# IDE
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# Logs
+*.log
+
+# Testing
+.testcontainers.properties
+
+# Scripts
+*.sh
+
+# Misc
+README.md
+.DS_Store

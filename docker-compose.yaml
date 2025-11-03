@@ -1,0 +1,22 @@
+services:
+  app:
+    image: docker-ai:local
+    build: .
+    pull_policy: never
+    environment:
+      SPRING_PROFILES_ACTIVE: dmr
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    models:
+      - gemma3
+
+models:
+  gemma3:
+    model: ai/gemma3
