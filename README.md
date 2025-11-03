@@ -46,3 +46,63 @@ curl -s -X POST localhost:8080/ai/draft-reply \
 export OPENAI_API_KEY=sk-...
 docker run -p 8080:8080 -e SPRING_PROFILES_ACTIVE=prod -e OPENAI_API_KEY docker-ai:local
 ```
+
+## Deploy to Google Cloud Run
+
+The `deploy-cloudrun.sh` script automates deployment to Google Cloud Run with the following features:
+- Builds Docker image for `linux/amd64` platform (required by Cloud Run)
+- Stores OpenAI API key securely in Google Secret Manager
+- Grants necessary permissions to Cloud Run service account
+- Pushes image to Google Container Registry with versioned and latest tags
+- Deploys to Cloud Run with production profile
+
+### Prerequisites
+- [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) installed and authenticated
+- A Google Cloud project with billing enabled
+- Docker running locally
+
+### Deployment Steps
+
+1. Set required environment variables:
+```bash
+export GCP_PROJECT_ID="your-gcp-project-id"
+export OPENAI_API_KEY="your-openai-api-key"
+```
+
+2. Optional: Customize deployment settings:
+```bash
+export GCP_REGION="us-central1"        # default
+export SERVICE_NAME="docker-ai"        # default
+export IMAGE_TAG="v1.0.0"              # default: timestamp
+```
+
+3. Run the deployment script:
+```bash
+./deploy-cloudrun.sh
+```
+
+The script will:
+- Enable required GCP APIs (Cloud Run, Container Registry, Secret Manager)
+- Create/update the OpenAI API key secret
+- Build and push the Docker image
+- Deploy to Cloud Run with the `prod` profile
+- Output the service URL
+
+### Testing the Deployed Service
+
+Once deployed, test the endpoint:
+```bash
+SERVICE_URL=$(gcloud run services describe docker-ai \
+  --platform managed \
+  --region us-central1 \
+  --format 'value(status.url)')
+
+curl -s -X POST ${SERVICE_URL}/ai/draft-reply \
+  -H 'content-type: application/json' \
+  -d '{
+    "customerName":"Sara Lindgren",
+    "orderId":"SE-48271",
+    "subject":"Wrong size received",
+    "message":"I ordered size M but got size S. How do I exchange?"
+  }' | jq .
+```
